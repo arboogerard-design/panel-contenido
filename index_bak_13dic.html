@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aprobar piezas</title><meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="Panel para el móvil donde se ven vídeos e imágenes pendientes y se aprueban, deniegan o corrigen con una nota. Lista vertical de tarjetas con el vídeo, el estado y tres botones. Es un tablero de aprobación de contenido.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#666,#9a9a9a);--line:light-dark(#e6e6e6,#222);--mint:#b8f5d0;--no:#ff8a80;--fix:#ffe08a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--mint);color:#0b0b0b;padding:22px 16px 18px}
+h1{font:700 34px/1.05 'Space Grotesk',sans-serif;margin:0 0 6px}
+header p{margin:0;font-size:15px}
+.tabs{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--ink);font:600 14px Inter}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{max-width:640px;margin:0 auto;padding:8px 16px 60px}
+article{border-bottom:1px solid var(--line);padding:20px 0}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+h2{font:700 21px/1.15 'Space Grotesk',sans-serif;margin:0}
+.st{flex:none;font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px;background:var(--line)}
+.st.ok{background:var(--mint);color:#0b0b0b}.st.no{background:var(--no);color:#0b0b0b}.st.fix{background:var(--fix);color:#0b0b0b}
+.meta{color:var(--mute);font-size:14px;margin:4px 0 10px}
+video,img.media{width:100%;max-height:72vh;object-fit:contain;background:#000;border-radius:10px;display:block}
+.pie{font-size:14px;margin:8px 0 0;color:var(--mute)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.acts .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:46px;border-radius:10px;border:0;font:600 15px Inter;color:#0b0b0b}
+.b-ok{background:var(--mint)}.b-no{background:var(--no)}.b-fix{background:var(--fix)}
+textarea{width:100%;margin-top:10px;font:16px Inter;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:70px}
+.save{margin-top:8px;min-height:44px;width:100%;border-radius:10px;border:1px solid var(--ink);background:none;color:var(--ink);font:600 15px Inter}
+.nota{font-size:14px;margin-top:8px}
+#aviso{font-size:13px;color:var(--mute);padding:6px 16px}
+button:focus-visible,textarea:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1>Aprobar piezas</h1><p>Mira cada una, escribe una nota si quieres y pulsa Sí, No o Corregir. Se abre GitHub con todo relleno: pulsa «Submit new issue» y me llega.</p></header>
+<div id="aviso">Cargando lo que ya marcaste…</div>
+<nav class="tabs" id="tabs"></nav>
+<main id="list"></main>
+<script>
+{
+const P=[
+ {id:"portatil",g:"Marca",t:"Portátil · «Hecha en una mañana»",m:"Calco de DfGOIz3z7uZ · medidor 138 % · plan: viernes 18-dic",f:"m/portatil.mp4",pie:"Un ático frente al mar que el cliente recorre entero antes de pedir la visita."},
+ {id:"control",g:"Clipeya",t:"CONTROL · «Tu WhatsApp ya contesta solo»",m:"Para @clipeyaailab · medidor 135 % · lo sube Andy o tú",f:"m/control.mp4",pie:"Tu WhatsApp ya contesta solo."},
+ {id:"duet",g:"Clipeya",t:"DUET · «Tu web a las 2 de la madrugada»",m:"Para @clipeyaailab · medidor 153 % · voz sintética",f:"m/duet.mp4",pie:"Esto hace tu web a las 2 de la madrugada."},
+ {id:"javi_avatar",g:"Javi",t:"Anuncio de Javi · muñeco nuevo (3 pruebas)",m:"Javi de frente, «A mí me pasó» y el cartel SE BUSCA · con tu sí renderizo los 2 min",f:"m/javi.jpg",img:1},
+ {id:"perfil",g:"Perfil",t:"Portadas de destacadas (tu cuenta y Clipeya)",m:"Arriba tu cuenta, abajo Clipeya · lo pegas tú desde la app",f:"m/perfil.jpg",img:1},
+ {id:"note",g:"Descartados",t:"«Note to self» en código",m:"Dijiste que no te gusta · dime qué falla y lo aprendo",f:"m/note.mp4",d:1},
+ {id:"tequiero",g:"Descartados",t:"«Te quiero» en 22 idiomas",m:"Dijiste que no te gusta · dime qué falla",f:"m/tequiero.mp4",d:1},
+ {id:"retrato",g:"Descartados",t:"Tu retrato 3D en el portátil",m:"Dijiste que no te gusta · dime qué falla",f:"m/retrato.mp4",d:1}
+];
+const L={ok:"Sí",no:"No",fix:"Corregir"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const groups=["Todo",...new Set(P.map(p=>p.g))];
+let cur="Todo",S={},db=null;
+const tabs=document.getElementById("tabs"),list=document.getElementById("list"),av=document.getElementById("aviso");
+tabs.innerHTML=groups.map(g=>`<button data-g="${esc(g)}" aria-pressed="${g===cur}">${esc(g)}</button>`).join("");
+tabs.onclick=e=>{const b=e.target.closest("button");if(!b)return;cur=b.dataset.g;tabs.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.g===cur));draw()};
+const R="arboogerard-design/panel-contenido";
+function card(p){
+ const s=S[p.id]||{},st=s.estado||(p.d?"no":"");
+ const media=p.img?`<img class="media" src="${p.f}" alt="${esc(p.t)}">`:`<video src="${p.f}" controls playsinline preload="metadata" poster="${p.f.replace('.mp4','_p.jpg')}"></video>`;
+ return `<article data-id="${p.id}"><div class="top"><h2>${esc(p.t)}</h2><span class="st ${st}">${st?L[st]:"Pendiente"}</span></div>
+ <div class="meta">${esc(p.m)}</div>${media}${p.pie?`<p class="pie">Pie: ${esc(p.pie)}</p>`:""}
+ <textarea id="n_${p.id}" placeholder="Qué cambiar o por qué no (opcional)"></textarea>
+ <div class="acts"><a class="btn b-ok" data-a="ok" href="#" target="_blank" rel="noopener">Sí</a><a class="btn b-no" data-a="no" href="#" target="_blank" rel="noopener">No</a><a class="btn b-fix" data-a="fix" href="#" target="_blank" rel="noopener">Corregir</a></div>
+ <div class="nota">${s.nota?"Tu nota: "+esc(s.nota):""}</div></article>`;
+}
+function draw(){list.innerHTML=P.filter(p=>cur==="Todo"||p.g===cur).map(card).join("")}
+list.addEventListener("click",e=>{const b=e.target.closest("a.btn");if(!b)return;const a=b.closest("article"),id=a.dataset.id,n=document.getElementById("n_"+id).value.trim();
+ const t=`${L[b.dataset.a].toUpperCase()} · ${id}`;
+ b.href=`https://github.com/${R}/issues/new?title=${encodeURIComponent(t)}&body=${encodeURIComponent(n||"(sin nota)")}`;
+ const e2=a.querySelector(".st");e2.className="st "+b.dataset.a;e2.textContent=L[b.dataset.a]+" (pulsa «Submit» en GitHub)";
+ try{navigator.clipboard.writeText(t+(n?" — "+n:""))}catch(_){}});
+draw();
+fetch(`https://api.github.com/repos/${R}/issues?state=all&per_page=100`).then(r=>r.json()).then(js=>{
+ const m={"SÍ":"ok","NO":"no","CORREGIR":"fix"};
+ js.slice().reverse().forEach(i=>{const x=/^(SÍ|NO|CORREGIR) · (\S+)/.exec(i.title||"");if(x)S[x[2]]={estado:m[x[1]],nota:(i.body&&i.body!=="(sin nota)")?i.body:""}});
+ draw();av.textContent="Al día con lo que has marcado."}).catch(()=>{av.textContent="Puedes mirar y marcar; el estado se verá al recargar."});
+}
+</script>
+</body>
+</html>
